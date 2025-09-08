@@ -1,63 +1,80 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useNavigate } from "react-router";
-import API from "../../Api/Api";
+import axios from "axios";
+import { AuthContext } from "../../authContext/AuthContext";
 
-export default function Register() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+const Register = () => {
+  const { createUser } = useContext(AuthContext);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
+    const name = e.target.name.value;
+    const email = e.target.email.value;
+    const password = e.target.password.value;
+
     try {
-      const res = await API.post("/register", { name, email, password });
-      localStorage.setItem("token", res.data.token);
+      // Firebase register
+      const userCredential = await createUser(email, password);
+      const firebaseUid = userCredential.user.uid;
+
+      // Save user in MongoDB
+      await axios.post("https://faithful-words-server.vercel.app/users", {
+        name,
+        email,
+        firebaseUid,
+      });
+
       navigate("/");
     } catch (err) {
-      console.log(err);
-      alert(err.response?.data?.msg || "Error");
+      setError(err.message);
     }
   };
 
   return (
-    <div className="flex justify-center items-center h-screen">
+    <div className="flex justify-center items-center h-screen bg-gray-100">
       <form
-        onSubmit={handleSubmit}
-        className="bg-white p-8 rounded shadow-md w-80"
+        onSubmit={handleRegister}
+        className="bg-white p-6 rounded-lg shadow-lg w-96"
       >
-        <h1 className="text-2xl mb-4">Register</h1>
+        <h2 className="text-2xl font-bold text-center text-green-700 mb-4">
+          Register
+        </h2>
+
+        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
+
         <input
           type="text"
-          placeholder="Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="w-full p-2 mb-3 border rounded"
+          name="name"
+          placeholder="Full Name"
           required
+          className="w-full px-3 py-2 mb-3 border rounded focus:outline-none focus:ring-2 focus:ring-green-500"
         />
         <input
           type="email"
+          name="email"
           placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full p-2 mb-3 border rounded"
           required
+          className="w-full px-3 py-2 mb-3 border rounded focus:outline-none focus:ring-2 focus:ring-green-500"
         />
         <input
           type="password"
+          name="password"
           placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full p-2 mb-3 border rounded"
           required
+          className="w-full px-3 py-2 mb-4 border rounded focus:outline-none focus:ring-2 focus:ring-green-500"
         />
+
         <button
           type="submit"
-          className="w-full bg-green-500 text-white p-2 rounded"
+          className="w-full bg-green-600 text-white py-2 rounded hover:bg-green-700 transition"
         >
           Register
         </button>
       </form>
     </div>
   );
-}
+};
+
+export default Register;
